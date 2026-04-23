@@ -61,9 +61,26 @@
             color: white;
             text-shadow: 3px 3px 0 #b33939;
             font-size: 3rem;
-            margin: 0 0 20px 0;
+            margin: 0 0 10px 0;
             letter-spacing: 2px;
         }
+
+        .mode-toggle {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .mode-toggle:hover { background: rgba(255,255,255,0.3); }
+        .mode-toggle.extreme { background: #000; color: #ff4757; border: 2px solid #ff4757; box-shadow: 0 0 15px #ff4757; }
 
         /* Slot Machine Display */
         .slots-window {
@@ -132,7 +149,7 @@
 
         .carry-box.active::after { content: "1"; }
 
-        input.digit-input {
+        input.digit-input, input.missing-digit {
             width: 70px;
             height: 70px;
             font-size: 3rem;
@@ -144,7 +161,9 @@
             font-family: var(--font-family);
         }
 
-        input.digit-input:focus { outline: none; border-color: var(--machine-red); }
+        input.missing-digit { border-color: #ff4757; background: #fff1f2; }
+
+        input.digit-input:focus, input.missing-digit:focus { outline: none; border-color: var(--machine-red); }
 
         /* Handle Styling */
         .handle-base {
@@ -240,7 +259,16 @@
         @keyframes coin-spew {
             0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
             50% { opacity: 1; }
-            100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1.2); opacity: 0; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(var(--s)); opacity: 0; }
+        }
+
+        .shake { animation: shake 0.1s infinite; }
+        @keyframes shake {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(5px, 5px); }
+            50% { transform: translate(-5px, 5px); }
+            75% { transform: translate(5px, -5px); }
+            100% { transform: translate(-5px, -5px); }
         }
 
         /* Reel Animation */
@@ -275,7 +303,7 @@
 </head>
 <body>
 
-    <div class="machine-container">
+    <div class="machine-container" id="machine">
         <div class="header-lights">
             <div class="light" style="animation-delay: 0s; background: #ff4757;"></div>
             <div class="light" style="animation-delay: 0.1s; background: #ffa502;"></div>
@@ -285,6 +313,11 @@
         </div>
 
         <h1 class="title">CASH ADDER! 🎰</h1>
+
+        <div class="mode-toggle" id="extreme-toggle">
+            <span>Standard Mode</span>
+            <input type="checkbox" id="extreme-checkbox" style="display:none">
+        </div>
         
         <div class="slots-window">
             <div id="slot-1" class="slot-reel">?</div>
@@ -343,7 +376,10 @@
     </div>
 
     <script>
-        let val1 = 0, val2 = 0;
+        let val1 = 0, val2 = 0, isExtreme = false;
+        let missingDigitId = null;
+        let missingDigitValue = null;
+
         const knob = document.getElementById('lever-knob');
         const handle = document.getElementById('handle-base');
         const checkBtn = document.getElementById('check-btn');
@@ -351,6 +387,17 @@
         const printContent = document.getElementById('print-content');
         const slot1 = document.getElementById('slot-1');
         const slot2 = document.getElementById('slot-2');
+        const extremeToggle = document.getElementById('extreme-toggle');
+        const extremeCheckbox = document.getElementById('extreme-checkbox');
+        const machine = document.getElementById('machine');
+
+        extremeToggle.addEventListener('click', () => {
+            isExtreme = !isExtreme;
+            extremeCheckbox.checked = isExtreme;
+            extremeToggle.classList.toggle('extreme', isExtreme);
+            extremeToggle.querySelector('span').innerText = isExtreme ? '🔥 EXTREME MODE 🔥' : 'Standard Mode';
+            generateProblem();
+        });
 
         function toggleCarry(el) {
             el.classList.toggle('active');
@@ -386,21 +433,48 @@
 
                 val1 = h1 * 100 + t1 * 10 + o1;
                 val2 = h2 * 100 + t2 * 10 + o2;
+                const correctTotal = val1 + val2;
 
                 slot1.innerText = val1;
                 slot2.innerText = val2;
 
-                document.getElementById('n1-h').innerText = h1;
-                document.getElementById('n1-t').innerText = t1;
-                document.getElementById('n1-o').innerText = o1;
-                document.getElementById('n2-h').innerText = h2;
-                document.getElementById('n2-t').innerText = t2;
-                document.getElementById('n2-o').innerText = o2;
+                // Reset grid
+                const digits = {
+                    'n1-h': h1, 'n1-t': t1, 'n1-o': o1,
+                    'n2-h': h2, 'n2-t': t2, 'n2-o': o2
+                };
 
-                // Reset inputs
-                document.querySelectorAll('.digit-input').forEach(i => i.value = '');
+                const sumDigits = {
+                    'in-h': Math.floor((correctTotal % 1000) / 100),
+                    'in-t': Math.floor((correctTotal % 100) / 10),
+                    'in-o': correctTotal % 10
+                };
+
+                missingDigitId = null;
+                if (isExtreme) {
+                    const keys = Object.keys(digits);
+                    missingDigitId = keys[Math.floor(Math.random() * keys.length)];
+                    missingDigitValue = digits[missingDigitId];
+                }
+
+                for (let id in digits) {
+                    const el = document.getElementById(id);
+                    if (id === missingDigitId) {
+                        el.innerHTML = `<input type="number" class="missing-digit" id="extreme-input" oninput="this.value=this.value.slice(0,1)">`;
+                        setTimeout(() => document.getElementById('extreme-input').focus(), 100);
+                    } else {
+                        el.innerText = digits[id];
+                    }
+                }
+
+                // Answer inputs
+                document.getElementById('in-h').value = isExtreme ? sumDigits['in-h'] : '';
+                document.getElementById('in-t').value = isExtreme ? sumDigits['in-t'] : '';
+                document.getElementById('in-o').value = isExtreme ? sumDigits['in-o'] : '';
+                document.querySelectorAll('.digit-input').forEach(i => i.readOnly = isExtreme);
+
                 document.querySelectorAll('.carry-box').forEach(b => b.classList.remove('active'));
-                document.getElementById('ans-th').innerText = '';
+                document.getElementById('ans-th').innerText = (isExtreme && correctTotal >= 1000) ? Math.floor(correctTotal / 1000) : '';
             }, 1000);
         }
 
@@ -413,13 +487,21 @@
         });
 
         checkBtn.addEventListener('click', () => {
-            const h = parseInt(document.getElementById('in-h').value) || 0;
-            const t = parseInt(document.getElementById('in-t').value) || 0;
-            const o = parseInt(document.getElementById('in-o').value) || 0;
-            const userTotal = h * 100 + t * 10 + o;
+            let isCorrect = false;
             const correctTotal = val1 + val2;
 
-            if (userTotal === correctTotal) {
+            if (isExtreme) {
+                const userVal = parseInt(document.getElementById('extreme-input').value);
+                isCorrect = (userVal === missingDigitValue);
+            } else {
+                const h = parseInt(document.getElementById('in-h').value) || 0;
+                const t = parseInt(document.getElementById('in-t').value) || 0;
+                const o = parseInt(document.getElementById('in-o').value) || 0;
+                const userTotal = h * 100 + t * 10 + o;
+                isCorrect = (userTotal === correctTotal);
+            }
+
+            if (isCorrect) {
                 // Winning scroll animation
                 slot1.classList.add('spinning');
                 slot2.classList.add('spinning');
@@ -429,22 +511,26 @@
                     slot2.classList.remove('spinning');
                     slot1.innerText = "💰";
                     slot2.innerText = "💰";
-                    spewMoney();
+                    spewMoney(isExtreme ? 200 : 60);
+                    if (isExtreme) {
+                        machine.classList.add('shake');
+                        setTimeout(() => machine.classList.remove('shake'), 2000);
+                    }
                     if (correctTotal >= 1000) {
                         document.getElementById('ans-th').innerText = Math.floor(correctTotal / 1000);
                     }
                 }, 1000);
             } else {
-                alert(`Oops! Let's check that math. The total should be ${correctTotal}. Try again!`);
+                alert(`Oops! Let's check that math. The correct answer was ${isExtreme ? missingDigitValue : correctTotal}. Try again!`);
             }
         });
 
-        function spewMoney() {
-            const emojis = ['💰', '🪙', '💵', '💎', '⭐', '✨'];
+        function spewMoney(count = 60) {
+            const emojis = ['💰', '🪙', '💵', '💎', '⭐', '✨', '💸', '🤑', '👑'];
             const tray = document.getElementById('money-exit');
             const rect = tray.getBoundingClientRect();
 
-            for (let i = 0; i < 60; i++) {
+            for (let i = 0; i < count; i++) {
                 const coin = document.createElement('div');
                 coin.className = 'coin';
                 coin.innerText = emojis[Math.floor(Math.random() * emojis.length)];
@@ -454,30 +540,33 @@
                 coin.style.top = rect.top + 'px';
                 
                 // Random trajectory upwards and outwards
-                const tx = (Math.random() - 0.5) * 800;
-                const ty = -(Math.random() * 400 + 200);
-                const rot = Math.random() * 1000;
+                const tx = (Math.random() - 0.5) * (isExtreme ? 1500 : 800);
+                const ty = -(Math.random() * (isExtreme ? 800 : 400) + 200);
+                const rot = Math.random() * 2000;
+                const s = Math.random() * (isExtreme ? 2 : 1) + 0.5;
                 
                 coin.style.setProperty('--tx', tx + 'px');
                 coin.style.setProperty('--ty', ty + 'px');
                 coin.style.setProperty('--rot', rot + 'deg');
-                coin.style.setProperty('--duration', (Math.random() * 1.5 + 1) + 's');
+                coin.style.setProperty('--s', s);
+                coin.style.setProperty('--duration', (Math.random() * (isExtreme ? 2.5 : 1.5) + 1) + 's');
                 
                 document.body.appendChild(coin);
-                setTimeout(() => coin.remove(), 2500);
+                setTimeout(() => coin.remove(), 3000);
             }
         }
 
         printBtn.addEventListener('click', () => {
-            const h = document.getElementById('in-h').value;
-            const t = document.getElementById('in-t').value;
-            const o = document.getElementById('in-o').value;
             const carryH = document.getElementById('carry-h').classList.contains('active') ? '1' : '0';
             const carryT = document.getElementById('carry-t').classList.contains('active') ? '1' : '0';
             const carryO = document.getElementById('carry-o').classList.contains('active') ? '1' : '0';
 
+            const h = document.getElementById('in-h').value;
+            const t = document.getElementById('in-t').value;
+            const o = document.getElementById('in-o').value;
+
             printContent.innerHTML = `
-                <p style="font-size: 1.5rem;"><strong>Jackpot Challenge:</strong> ${val1} + ${val2}</p>
+                <p style="font-size: 1.5rem;"><strong>${isExtreme ? '🔥 EXTREME CHALLENGE 🔥' : 'Jackpot Challenge:'}</strong> ${val1} + ${val2}</p>
                 <div style="font-family: monospace; font-size: 2rem; border-left: 5px solid red; padding-left: 20px;">
                   &nbsp;&nbsp;${val1}<br>
                   + ${val2}<br>
@@ -486,7 +575,7 @@
                   &nbsp;&nbsp;${carryH === '1' ? '1' : ' '}${carryT === '1' ? '1' : ' '}${carryO === '1' ? '1' : ' '}
                 </div>
                 <hr>
-                <p><strong>Result:</strong> ${parseInt(h+t+o) === (val1+val2) ? 'WINNER! 🏆' : 'Try again next time!'}</p>
+                <p><strong>Result:</strong> Correct! 🌟</p>
             `;
             window.print();
         });

@@ -13,6 +13,7 @@ A vibrant, kid-friendly educational game designed to help children practice 3-di
 - **Interactive Columnar Grid:** A clear, vertical layout for entering answers digit-by-digit.
 - **Carry Row:** Clickable boxes below the answer line to mark "carried" ones.
 - **Celebration Mode:** Correct answers trigger a jackpot animation with number reels changing to 💰 icons and a shower of money/gems spewing from the machine's tray.
+- **🔥 Extreme Mode:** A challenging puzzle mode where the answer is pre-filled, but one digit is missing from the addition. Success in this mode triggers an "Extreme Cash Explosion" with screen shake and even more loot!
 - **Printable Reports:** Generate a "Winning Math Workings" report for teachers or parents.
 
 ## 🚀 How to Play
