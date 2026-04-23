@@ -4,6 +4,7 @@ A vibrant, kid-friendly educational game designed to help children practice 3-di
 
 ![Game Preview](https://img.shields.io/badge/Status-Complete-brightgreen)
 ![Tech](https://img.shields.io/badge/Tech-HTML%2FCSS%2FJS-blue)
+![Built with Gemini](https://img.shields.io/badge/Built%20with-Gemini-8e44ad)
 
 ## ✨ Features
 
