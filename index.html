@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Machine Addition! 🎰💰</title>
+    <style>
+        :root {
+            --machine-red: #ff4757;
+            --machine-yellow: #ffa502;
+            --machine-blue: #2f3542;
+            --win-color: #2ed573;
+            --font-family: 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: #7bed9f;
+            background-image: radial-gradient(#ffffff 2px, transparent 2px);
+            background-size: 30px 30px;
+            color: #2f3542;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .machine-container {
+            background: var(--machine-red);
+            padding: 40px;
+            border-radius: 50px 50px 20px 20px;
+            border: 12px solid #ff6b81;
+            box-shadow: 0 20px 0 #b33939, 0 30px 50px rgba(0,0,0,0.2);
+            position: relative;
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header-lights {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .light {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { opacity: 0.3; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1.1); box-shadow: 0 0 10px #fff; }
+        }
+
+        .title {
+            color: white;
+            text-shadow: 3px 3px 0 #b33939;
+            font-size: 3rem;
+            margin: 0 0 20px 0;
+            letter-spacing: 2px;
+        }
+
+        /* Slot Machine Display */
+        .slots-window {
+            background: #f1f2f6;
+            padding: 20px;
+            border-radius: 20px;
+            border: 8px solid #2f3542;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .slot-reel {
+            font-size: 4.5rem;
+            font-weight: bold;
+            color: #2f3542;
+            min-width: 140px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            transition: transform 0.1s ease;
+        }
+
+        /* Columnar Addition Layout */
+        .addition-grid {
+            display: inline-grid;
+            grid-template-columns: 50px repeat(3, 80px);
+            grid-template-rows: 80px 80px 10px 80px 40px;
+            gap: 5px;
+            align-items: center;
+            justify-items: center;
+            margin: 20px 0;
+            font-size: 3.5rem;
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 15px;
+            color: #2f3542;
+        }
+
+        .line-row { grid-row: 3; grid-column: 1 / 5; width: 100%; height: 6px; background: #2f3542; border-radius: 3px; }
+        
+        .carry-box {
+            width: 35px;
+            height: 35px;
+            border: 2px solid #ffa502;
+            background: #fff;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #ff4757;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            margin-top: 5px;
+        }
+
+        .carry-box.active::after { content: "1"; }
+
+        input.digit-input {
+            width: 70px;
+            height: 70px;
+            font-size: 3rem;
+            text-align: center;
+            background: #fff;
+            color: #2f3542;
+            border: 4px solid var(--machine-yellow);
+            border-radius: 12px;
+            font-family: var(--font-family);
+        }
+
+        input.digit-input:focus { outline: none; border-color: var(--machine-red); }
+
+        /* Handle Styling */
+        .handle-base {
+            position: absolute;
+            right: -50px;
+            top: 40%;
+            height: 180px;
+            width: 30px;
+            background: #747d8c;
+            border-radius: 15px;
+            box-shadow: 5px 0 10px rgba(0,0,0,0.2);
+        }
+
+        .lever-arm {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            width: 12px;
+            height: 100px;
+            background: #ced4da;
+            transform-origin: bottom center;
+            transition: transform 0.5s;
+        }
+
+        .lever-knob {
+            position: absolute;
+            top: -30px;
+            left: -14px;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #ff4757, #ff6b81);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        .handle-base.pulled .lever-arm { transform: rotateX(160deg); }
+
+        /* Money Tray */
+        .money-tray {
+            margin-top: 20px;
+            height: 60px;
+            background: #2f3542;
+            border-radius: 0 0 15px 15px;
+            position: relative;
+            overflow: visible;
+            border-top: 10px solid #1e272e;
+        }
+
+        .money-slot {
+            width: 150px;
+            height: 10px;
+            background: #000;
+            margin: 0 auto;
+            border-radius: 5px;
+        }
+
+        /* Buttons */
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 35px;
+            font-size: 1.4rem;
+            font-family: var(--font-family);
+            cursor: pointer;
+            border: none;
+            border-radius: 50px;
+            transition: all 0.2s;
+            box-shadow: 0 8px 0 #b33939;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        button:active { transform: translateY(4px); box-shadow: 0 4px 0 #b33939; }
+
+        #check-btn { background: var(--machine-yellow); color: #fff; text-shadow: 1px 1px 0 #b33939; }
+        #print-btn { background: #f1f2f6; color: #2f3542; box-shadow: 0 8px 0 #ced4da; }
+
+        /* Celebration */
+        .coin {
+            position: fixed;
+            font-size: 2.5rem;
+            pointer-events: none;
+            z-index: 1000;
+            animation: coin-spew var(--duration) ease-out forwards;
+        }
+
+        @keyframes coin-spew {
+            0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+            50% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1.2); opacity: 0; }
+        }
+
+        /* Reel Animation */
+        .spinning { animation: spin 0.1s infinite linear; }
+        @keyframes spin {
+            0% { transform: translateY(-5px); }
+            50% { transform: translateY(5px); }
+            100% { transform: translateY(-5px); }
+        }
+
+        /* Print Styling */
+        @media print {
+            body { background: white; color: black; padding: 0; }
+            .machine-container { border: 2px solid #000; box-shadow: none; background: white; padding: 20px; border-radius: 0; }
+            .handle-base, .controls, .header-lights, .money-tray { display: none !important; }
+            .addition-grid { background: white; border: 1px solid #000; color: black; font-size: 2rem; }
+            input.digit-input { border: 1px solid black; color: black; background: white; }
+            .line-row { background: black; }
+            .carry-box { border: 1px solid black; color: black; }
+            .title { color: black; text-shadow: none; }
+            #workings-print { display: block !important; }
+        }
+
+        #workings-print {
+            display: none;
+            margin-top: 50px;
+            text-align: left;
+            border-top: 2px dashed #000;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="machine-container">
+        <div class="header-lights">
+            <div class="light" style="animation-delay: 0s; background: #ff4757;"></div>
+            <div class="light" style="animation-delay: 0.1s; background: #ffa502;"></div>
+            <div class="light" style="animation-delay: 0.2s; background: #2ed573;"></div>
+            <div class="light" style="animation-delay: 0.3s; background: #1e90ff;"></div>
+            <div class="light" style="animation-delay: 0.4s; background: #ff4757;"></div>
+        </div>
+
+        <h1 class="title">CASH ADDER! 🎰</h1>
+        
+        <div class="slots-window">
+            <div id="slot-1" class="slot-reel">?</div>
+            <div style="font-size: 4rem; display: flex; align-items: center;">+</div>
+            <div id="slot-2" class="slot-reel">?</div>
+        </div>
+
+        <div class="addition-grid">
+            <!-- Number 1 -->
+            <div style="grid-column: 1;"></div>
+            <div id="n1-h">0</div>
+            <div id="n1-t">0</div>
+            <div id="n1-o">0</div>
+
+            <!-- Number 2 -->
+            <div style="grid-column: 1;">+</div>
+            <div id="n2-h">0</div>
+            <div id="n2-t">0</div>
+            <div id="n2-o">0</div>
+
+            <!-- Line -->
+            <div class="line-row"></div>
+
+            <!-- Answer Inputs -->
+            <div id="ans-th" style="color:var(--machine-red); font-size: 2rem;"></div>
+            <input type="number" class="digit-input" id="in-h" oninput="this.value=this.value.slice(0,1)">
+            <input type="number" class="digit-input" id="in-t" oninput="this.value=this.value.slice(0,1)">
+            <input type="number" class="digit-input" id="in-o" oninput="this.value=this.value.slice(0,1)">
+
+            <!-- Carry Row (Now below answer) -->
+            <div></div>
+            <div class="carry-box" onclick="toggleCarry(this)" id="carry-h"></div>
+            <div class="carry-box" onclick="toggleCarry(this)" id="carry-t"></div>
+            <div class="carry-box" onclick="toggleCarry(this)" id="carry-o"></div>
+        </div>
+
+        <div class="handle-base" id="handle-base">
+            <div class="lever-arm">
+                <div class="lever-knob" id="lever-knob"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="check-btn">WIN BIG! 💰</button>
+            <button id="print-btn">PRINT 🖨️</button>
+        </div>
+
+        <div class="money-tray">
+            <div class="money-slot" id="money-exit"></div>
+        </div>
+
+        <div id="workings-print">
+            <h2>Winning Math Workings! 🎰✨</h2>
+            <div id="print-content"></div>
+        </div>
+    </div>
+
+    <script>
+        let val1 = 0, val2 = 0;
+        const knob = document.getElementById('lever-knob');
+        const handle = document.getElementById('handle-base');
+        const checkBtn = document.getElementById('check-btn');
+        const printBtn = document.getElementById('print-btn');
+        const printContent = document.getElementById('print-content');
+        const slot1 = document.getElementById('slot-1');
+        const slot2 = document.getElementById('slot-2');
+
+        function toggleCarry(el) {
+            el.classList.toggle('active');
+        }
+
+        function generateProblem() {
+            slot1.classList.add('spinning');
+            slot2.classList.add('spinning');
+            slot1.innerText = "🎲";
+            slot2.innerText = "🎲";
+
+            setTimeout(() => {
+                slot1.classList.remove('spinning');
+                slot2.classList.remove('spinning');
+                
+                let h1, h2, t1, t2, o1, o2;
+                let forceExchange = Math.random() > 0.5 ? 'ones' : 'tens';
+
+                if (forceExchange === 'ones') {
+                    o1 = Math.floor(Math.random() * 5) + 5;
+                    o2 = Math.floor(Math.random() * 5) + 5;
+                    t1 = Math.floor(Math.random() * 4);
+                    t2 = Math.floor(Math.random() * 4);
+                } else {
+                    t1 = Math.floor(Math.random() * 5) + 5;
+                    t2 = Math.floor(Math.random() * 5) + 5;
+                    o1 = Math.floor(Math.random() * 4);
+                    o2 = Math.floor(Math.random() * 4);
+                }
+                
+                h1 = Math.floor(Math.random() * 4) + 1;
+                h2 = Math.floor(Math.random() * 4) + 1;
+
+                val1 = h1 * 100 + t1 * 10 + o1;
+                val2 = h2 * 100 + t2 * 10 + o2;
+
+                slot1.innerText = val1;
+                slot2.innerText = val2;
+
+                document.getElementById('n1-h').innerText = h1;
+                document.getElementById('n1-t').innerText = t1;
+                document.getElementById('n1-o').innerText = o1;
+                document.getElementById('n2-h').innerText = h2;
+                document.getElementById('n2-t').innerText = t2;
+                document.getElementById('n2-o').innerText = o2;
+
+                // Reset inputs
+                document.querySelectorAll('.digit-input').forEach(i => i.value = '');
+                document.querySelectorAll('.carry-box').forEach(b => b.classList.remove('active'));
+                document.getElementById('ans-th').innerText = '';
+            }, 1000);
+        }
+
+        knob.addEventListener('click', () => {
+            handle.classList.add('pulled');
+            setTimeout(() => {
+                handle.classList.remove('pulled');
+                generateProblem();
+            }, 500);
+        });
+
+        checkBtn.addEventListener('click', () => {
+            const h = parseInt(document.getElementById('in-h').value) || 0;
+            const t = parseInt(document.getElementById('in-t').value) || 0;
+            const o = parseInt(document.getElementById('in-o').value) || 0;
+            const userTotal = h * 100 + t * 10 + o;
+            const correctTotal = val1 + val2;
+
+            if (userTotal === correctTotal) {
+                // Winning scroll animation
+                slot1.classList.add('spinning');
+                slot2.classList.add('spinning');
+                
+                setTimeout(() => {
+                    slot1.classList.remove('spinning');
+                    slot2.classList.remove('spinning');
+                    slot1.innerText = "💰";
+                    slot2.innerText = "💰";
+                    spewMoney();
+                    if (correctTotal >= 1000) {
+                        document.getElementById('ans-th').innerText = Math.floor(correctTotal / 1000);
+                    }
+                }, 1000);
+            } else {
+                alert(`Oops! Let's check that math. The total should be ${correctTotal}. Try again!`);
+            }
+        });
+
+        function spewMoney() {
+            const emojis = ['💰', '🪙', '💵', '💎', '⭐', '✨'];
+            const tray = document.getElementById('money-exit');
+            const rect = tray.getBoundingClientRect();
+
+            for (let i = 0; i < 60; i++) {
+                const coin = document.createElement('div');
+                coin.className = 'coin';
+                coin.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                
+                // Position at the slot
+                coin.style.left = (rect.left + rect.width / 2) + 'px';
+                coin.style.top = rect.top + 'px';
+                
+                // Random trajectory upwards and outwards
+                const tx = (Math.random() - 0.5) * 800;
+                const ty = -(Math.random() * 400 + 200);
+                const rot = Math.random() * 1000;
+                
+                coin.style.setProperty('--tx', tx + 'px');
+                coin.style.setProperty('--ty', ty + 'px');
+                coin.style.setProperty('--rot', rot + 'deg');
+                coin.style.setProperty('--duration', (Math.random() * 1.5 + 1) + 's');
+                
+                document.body.appendChild(coin);
+                setTimeout(() => coin.remove(), 2500);
+            }
+        }
+
+        printBtn.addEventListener('click', () => {
+            const h = document.getElementById('in-h').value;
+            const t = document.getElementById('in-t').value;
+            const o = document.getElementById('in-o').value;
+            const carryH = document.getElementById('carry-h').classList.contains('active') ? '1' : '0';
+            const carryT = document.getElementById('carry-t').classList.contains('active') ? '1' : '0';
+            const carryO = document.getElementById('carry-o').classList.contains('active') ? '1' : '0';
+
+            printContent.innerHTML = `
+                <p style="font-size: 1.5rem;"><strong>Jackpot Challenge:</strong> ${val1} + ${val2}</p>
+                <div style="font-family: monospace; font-size: 2rem; border-left: 5px solid red; padding-left: 20px;">
+                  &nbsp;&nbsp;${val1}<br>
+                  + ${val2}<br>
+                  -----<br>
+                  &nbsp;&nbsp;${h || ' '}${t || ' '}${o || ' '}<br>
+                  &nbsp;&nbsp;${carryH === '1' ? '1' : ' '}${carryT === '1' ? '1' : ' '}${carryO === '1' ? '1' : ' '}
+                </div>
+                <hr>
+                <p><strong>Result:</strong> ${parseInt(h+t+o) === (val1+val2) ? 'WINNER! 🏆' : 'Try again next time!'}</p>
+            `;
+            window.print();
+        });
+
+        // Initialize
+        generateProblem();
+    </script>
+</body>
+</html>
