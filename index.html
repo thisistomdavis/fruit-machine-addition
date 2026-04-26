@@ -414,31 +414,44 @@
                 slot2.classList.remove('spinning');
                 
                 let h1, h2, t1, t2, o1, o2;
-                let forceExchange = Math.random() > 0.5 ? 'ones' : 'tens';
-
-                if (forceExchange === 'ones') {
-                    o1 = Math.floor(Math.random() * 5) + 5;
-                    o2 = Math.floor(Math.random() * 5) + 5;
-                    t1 = Math.floor(Math.random() * 4);
-                    t2 = Math.floor(Math.random() * 4);
-                } else {
-                    t1 = Math.floor(Math.random() * 5) + 5;
-                    t2 = Math.floor(Math.random() * 5) + 5;
-                    o1 = Math.floor(Math.random() * 4);
-                    o2 = Math.floor(Math.random() * 4);
-                }
                 
-                h1 = Math.floor(Math.random() * 4) + 1;
-                h2 = Math.floor(Math.random() * 4) + 1;
+                // Randomly choose combination of 2 and 3 digits
+                const combinations = [[2,2], [2,3], [3,2], [3,3]];
+                const [d1, d2] = combinations[Math.floor(Math.random() * combinations.length)];
 
-                val1 = h1 * 100 + t1 * 10 + o1;
-                val2 = h2 * 100 + t2 * 10 + o2;
+                function getRandom(digits) {
+                    const min = Math.pow(10, digits - 1);
+                    const max = Math.pow(10, digits) - 1;
+                    return Math.floor(Math.random() * (max - min + 1)) + min;
+                }
+
+                // Generate valid pair with <= 999 sum
+                let valid = false;
+                while (!valid) {
+                    val1 = getRandom(d1);
+                    val2 = getRandom(d2);
+                    if (val1 + val2 <= 999) {
+                        const ones1 = val1 % 10, ones2 = val2 % 10;
+                        const tens1 = Math.floor((val1 % 100) / 10), tens2 = Math.floor((val2 % 100) / 10);
+                        if (ones1 + ones2 >= 10 || tens1 + tens2 >= 10 || Math.random() > 0.7) {
+                            valid = true;
+                        }
+                    }
+                }
+
+                h1 = Math.floor(val1 / 100);
+                t1 = Math.floor((val1 % 100) / 10);
+                o1 = val1 % 10;
+                
+                h2 = Math.floor(val2 / 100);
+                t2 = Math.floor((val2 % 100) / 10);
+                o2 = val2 % 10;
+
                 const correctTotal = val1 + val2;
 
-                slot1.innerText = val1;
-                slot2.innerText = val2;
+                slot1.innerText = isExtreme ? "???" : val1;
+                slot2.innerText = isExtreme ? "???" : val2;
 
-                // Reset grid
                 const digits = {
                     'n1-h': h1, 'n1-t': t1, 'n1-o': o1,
                     'n2-h': h2, 'n2-t': t2, 'n2-o': o2
@@ -452,9 +465,16 @@
 
                 missingDigitId = null;
                 if (isExtreme) {
-                    const keys = Object.keys(digits);
+                    const pool = {};
+                    for (let k in digits) {
+                        if (!(k.endsWith('-h') && digits[k] === 0)) pool[k] = digits[k];
+                    }
+                    for (let k in sumDigits) {
+                        if (!(k === 'in-h' && sumDigits[k] === 0)) pool[k] = sumDigits[k];
+                    }
+                    const keys = Object.keys(pool);
                     missingDigitId = keys[Math.floor(Math.random() * keys.length)];
-                    missingDigitValue = digits[missingDigitId];
+                    missingDigitValue = pool[missingDigitId];
                 }
 
                 for (let id in digits) {
@@ -463,18 +483,33 @@
                         el.innerHTML = `<input type="number" class="missing-digit" id="extreme-input" oninput="this.value=this.value.slice(0,1)">`;
                         setTimeout(() => document.getElementById('extreme-input').focus(), 100);
                     } else {
-                        el.innerText = digits[id];
+                        el.innerText = (id.endsWith('-h') && digits[id] === 0) ? '' : digits[id];
                     }
                 }
 
                 // Answer inputs
-                document.getElementById('in-h').value = isExtreme ? sumDigits['in-h'] : '';
-                document.getElementById('in-t').value = isExtreme ? sumDigits['in-t'] : '';
-                document.getElementById('in-o').value = isExtreme ? sumDigits['in-o'] : '';
-                document.querySelectorAll('.digit-input').forEach(i => i.readOnly = isExtreme);
+                const answerIds = ['in-h', 'in-t', 'in-o'];
+                answerIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    el.classList.remove('missing-digit');
+                    if (id === missingDigitId) {
+                        el.value = '';
+                        el.readOnly = false;
+                        el.classList.add('missing-digit');
+                        setTimeout(() => el.focus(), 100);
+                    } else {
+                        if (isExtreme) {
+                            el.value = (id === 'in-h' && sumDigits[id] === 0) ? '' : sumDigits[id];
+                            el.readOnly = true;
+                        } else {
+                            el.value = '';
+                            el.readOnly = false;
+                        }
+                    }
+                });
 
                 document.querySelectorAll('.carry-box').forEach(b => b.classList.remove('active'));
-                document.getElementById('ans-th').innerText = (isExtreme && correctTotal >= 1000) ? Math.floor(correctTotal / 1000) : '';
+                document.getElementById('ans-th').innerText = ''; 
             }, 1000);
         }
 
@@ -491,7 +526,12 @@
             const correctTotal = val1 + val2;
 
             if (isExtreme) {
-                const userVal = parseInt(document.getElementById('extreme-input').value);
+                let userVal;
+                if (missingDigitId.startsWith('in-')) {
+                    userVal = parseInt(document.getElementById(missingDigitId).value);
+                } else {
+                    userVal = parseInt(document.getElementById('extreme-input').value);
+                }
                 isCorrect = (userVal === missingDigitValue);
             } else {
                 const h = parseInt(document.getElementById('in-h').value) || 0;
@@ -502,22 +542,18 @@
             }
 
             if (isCorrect) {
-                // Winning scroll animation
                 slot1.classList.add('spinning');
                 slot2.classList.add('spinning');
                 
                 setTimeout(() => {
                     slot1.classList.remove('spinning');
                     slot2.classList.remove('spinning');
-                    slot1.innerText = "💰";
-                    slot2.innerText = "💰";
+                    slot1.innerText = val1;
+                    slot2.innerText = val2;
                     spewMoney(isExtreme ? 200 : 60);
                     if (isExtreme) {
                         machine.classList.add('shake');
                         setTimeout(() => machine.classList.remove('shake'), 2000);
-                    }
-                    if (correctTotal >= 1000) {
-                        document.getElementById('ans-th').innerText = Math.floor(correctTotal / 1000);
                     }
                 }, 1000);
             } else {
